@@ -1,0 +1,2108 @@
+<!-- Based on https://github.com/TopofMitsuori/dlsite-bonnou
+MIT License
+
+Copyright (c) 2026 TopofMitsuori
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta name="description" content="購入した作品を除夜の鐘と燃焼演出で煩悩として浄化し、件数や金額をXへ共有できる非公式・ブラウザ完結型サイトです。FANZAとは無関係です。" />
+  <title>FANZA煩悩除夜の鐘</title>
+  
+  
+  
+  
+<style>:root {
+  --bg: #0f0c0a;
+  --surface: #181411;
+  --surface-muted: #221c17;
+  --line: rgba(241, 233, 216, 0.12);
+  --line-strong: rgba(241, 233, 216, 0.24);
+  --text: #f0e8d8;
+  --text-muted: #a69986;
+  --text-dim: #7a6f60;
+  --paper: #ebe1cc;
+  --paper-ink: #221b15;
+  --paper-muted: #665845;
+  --accent: #c4392b;
+  --accent-hover: #d64637;
+  --gold: #c8a45c;
+  --font-sans: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "BIZ UDPGothic", "Meiryo", system-ui, sans-serif;
+  --radius: 4px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+}
+
+a:hover {
+  text-decoration-color: var(--text);
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--surface-muted);
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+}
+
+button,
+a,
+.ofuda-card,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.mobile-only {
+  display: none;
+}
+
+.pc-only {
+  display: block;
+}
+
+.mobile-guide {
+  margin-bottom: 14px;
+}
+
+.mobile-guide-text {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.mobile-guide-details {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.mobile-guide-details summary {
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--text);
+  font-weight: 500;
+  user-select: none;
+}
+
+.mobile-guide-details .guide-figure {
+  margin-top: 8px;
+}
+
+/* Scrollbar */
+.text-area::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.text-area::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.text-area::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 4px;
+}
+
+/* Effects layer */
+#fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 66;
+}
+
+.shockwave {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  transform: translate(-50%, -50%) scale(0.1);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 62;
+}
+
+.shockwave.is-pulsing {
+  animation: shockwaveExpand 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes shockwaveExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0.25);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(6.5);
+    opacity: 0;
+  }
+}
+
+/* Central bell overlay */
+.bell-stage-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+  z-index: 58;
+}
+
+.bell-stage-overlay.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.bell-stage-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(12, 9, 7, 0.62);
+}
+
+.overlay-bell-svg {
+  position: relative;
+  width: min(210px, 52vw);
+  height: auto;
+  transform-origin: 50% 8%;
+  z-index: 1;
+}
+
+.overlay-bell-svg.is-ringing {
+  animation: bellSwing 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Flying card overlay */
+.flyer-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 64;
+  overflow: hidden;
+}
+
+.ofuda-flyer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 12px 12px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 1px solid #9f8a67;
+  border-radius: var(--radius);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48);
+  transform-origin: 50% 50%;
+  will-change: transform, opacity, filter;
+  overflow: hidden;
+}
+
+.ofuda-flyer .ofuda-stamp {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.ofuda-flyer.is-burning {
+  animation: flyerBurnOnBell 0.98s cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+.ofuda-flyer.is-burning.is-fast {
+  animation-duration: 0.72s;
+}
+
+.ofuda-flyer.is-burning .ofuda-stamp {
+  opacity: 0.95;
+  animation: stampDown 0.22s cubic-bezier(0.2, 1.3, 0.4, 1) forwards;
+}
+
+@keyframes flyerBurnOnBell {
+  0% {
+    filter: brightness(1);
+    opacity: 1;
+  }
+  38% {
+    filter: brightness(0.96) sepia(0.35) saturate(1.4);
+    border-color: var(--accent);
+    opacity: 1;
+  }
+  74% {
+    filter: brightness(0.38) sepia(0.75) saturate(1.6);
+    opacity: 0.72;
+  }
+  100% {
+    filter: brightness(0.15) grayscale(1);
+    opacity: 0;
+  }
+}
+
+.ofuda-card.is-launched {
+  opacity: 0.18;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.mobile-fab-bell {
+  display: none;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  padding: 9px 16px;
+  border-radius: var(--radius);
+  font-size: 0.86rem;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 80;
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Header */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.header-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.brand-title {
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.step-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 7px 14px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.step-btn:hover {
+  color: var(--text);
+  background: var(--surface-muted);
+}
+
+.step-btn.is-active {
+  color: var(--text);
+  background: var(--surface-muted);
+  border-color: var(--line);
+}
+
+.step-count {
+  font-size: 0.78rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  background: var(--surface);
+  color: var(--text-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0 11px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.icon-btn:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.icon-btn[aria-pressed="true"] .sound-mute {
+  display: none;
+}
+
+.icon-btn[aria-pressed="false"] .sound-wave {
+  display: none;
+}
+
+.icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.icon-lg {
+  width: 26px;
+  height: 26px;
+  color: var(--text-muted);
+}
+
+/* Main */
+.main-shell {
+  position: relative;
+  z-index: 5;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+.view {
+  display: none;
+}
+
+.view.is-active {
+  display: block;
+}
+
+/* Import */
+.section-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.unofficial-note {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.intro-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.surface {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.surface-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.import-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tab-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 7px 12px;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tab-btn:hover {
+  color: var(--text);
+}
+
+.tab-btn.is-active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.is-active {
+  display: block;
+}
+
+.guide-steps {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.guide-steps li {
+  margin-bottom: 4px;
+}
+
+.guide-figure {
+  margin: 0 0 16px;
+}
+
+.guide-image {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.guide-caption {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  word-break: break-all;
+}
+
+/* Controls */
+.inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.text-input,
+.select-input,
+.text-area {
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 9px 11px;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  transition: border-color 0.12s ease;
+}
+
+.select-input {
+  width: auto;
+  min-width: 118px;
+  height: 38px;
+  padding: 0 10px;
+}
+
+.text-input:focus,
+.select-input:focus,
+.text-area:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.text-area {
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.checkbox-label input {
+  accent-color: var(--text);
+}
+
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+
+.btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff6e8;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: #fff6e8;
+}
+
+.btn-subtle {
+  background: var(--surface-muted);
+  color: var(--text);
+  border-color: var(--line);
+  font-weight: 500;
+}
+
+.btn-subtle:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: #2c241e;
+}
+
+.btn-danger-ghost {
+  background: transparent;
+  color: #e28073;
+  border-color: transparent;
+  font-weight: 500;
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: rgba(196, 57, 43, 0.14);
+}
+
+/* Dropzone & Manual */
+.file-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 168px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.file-dropzone:hover,
+.file-dropzone.is-dragover {
+  border-color: var(--text);
+  background: var(--surface-muted);
+}
+
+.dropzone-title {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.manual-form {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.summary-text {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-text strong {
+  color: var(--text);
+}
+
+.summary-meta {
+  margin-left: 10px;
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+/* Purify */
+.purify-hero {
+  display: grid;
+  grid-template-columns: 152px 1fr;
+  gap: 32px;
+  align-items: center;
+  padding: 24px 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 24px;
+}
+
+.bell-button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.bell-svg {
+  width: 126px;
+  height: auto;
+  transform-origin: 50% 8%;
+  transition: transform 0.14s ease;
+}
+
+.bell-button:hover .bell-svg {
+  transform: scale(1.03);
+}
+
+.bell-button.is-ringing .bell-svg {
+  animation: bellSwing 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bellSwing {
+  0% { transform: rotate(0deg); }
+  12% { transform: rotate(-9deg); }
+  28% { transform: rotate(7deg); }
+  46% { transform: rotate(-4.5deg); }
+  66% { transform: rotate(2.5deg); }
+  84% { transform: rotate(-1deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.purify-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.metric-row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+
+.metric-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metric-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.metric-value {
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.metric-value.is-vermilion {
+  color: #e98a7d;
+}
+
+.metric-value.is-gold {
+  color: var(--gold);
+}
+
+.metric-unit {
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin-left: 3px;
+  color: var(--text-muted);
+}
+
+.metric-rank {
+  font-size: 1.32rem;
+  font-weight: 900;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.metric-sub {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-divider {
+  width: 1px;
+  height: 54px;
+  background: var(--line);
+  align-self: center;
+}
+
+.progress-bar {
+  height: 4px;
+  background: var(--surface-muted);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--gold);
+  transition: width 0.35s ease;
+}
+
+.purify-controls,
+.purify-sub-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nirvana-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  background: var(--surface);
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  margin-bottom: 20px;
+}
+
+.nirvana-seal {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-weight: 900;
+  font-size: 1rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.nirvana-banner p {
+  margin: 0;
+  flex: 1;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.filter-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.pill-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-btn:hover {
+  color: var(--text);
+}
+
+.pill-btn.is-active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+/* Item Cards */
+.ofuda-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 12px;
+}
+
+.ofuda-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 172px;
+  padding: 14px 14px 12px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 1px solid #9f8a67;
+  border-radius: var(--radius);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.12s ease, opacity 0.15s ease;
+  overflow: hidden;
+}
+
+.ofuda-card:hover:not(.is-burning) {
+  border-color: var(--gold);
+}
+
+.ofuda-card.is-purified {
+  background: var(--surface);
+  color: var(--text-muted);
+  border-color: var(--line);
+}
+
+.ofuda-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: var(--paper-muted);
+  margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ofuda-card.is-purified .ofuda-meta {
+  color: var(--text-dim);
+}
+
+.ofuda-code {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ofuda-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.ofuda-circle {
+  margin: 0 0 10px;
+  font-size: 0.76rem;
+  color: var(--paper-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ofuda-card.is-purified .ofuda-circle {
+  color: var(--text-dim);
+}
+
+.ofuda-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(34, 27, 21, 0.16);
+}
+
+.ofuda-card.is-purified .ofuda-footer {
+  border-top-color: var(--line);
+}
+
+.ofuda-price {
+  font-weight: 900;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  color: #8f2217;
+}
+
+.ofuda-card.is-purified .ofuda-price {
+  color: var(--gold);
+  text-decoration: line-through;
+  opacity: 0.75;
+}
+
+.ofuda-action-hint {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.ofuda-card.is-purified .ofuda-action-hint {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.ofuda-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 72px;
+  height: 72px;
+  border: 3px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent);
+  font-size: 2.3rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%) rotate(-10deg) scale(1.5);
+  opacity: 0;
+  pointer-events: none;
+  background: rgba(235, 225, 204, 0.65);
+}
+
+.ofuda-card.is-purified .ofuda-stamp {
+  opacity: 0.3;
+  transform: translate(-50%, -50%) rotate(-10deg) scale(0.92);
+  border-color: var(--gold);
+  color: var(--gold);
+  background: transparent;
+}
+
+@keyframes stampDown {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-14deg) scale(2);
+  }
+  100% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) rotate(-10deg) scale(1);
+  }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 52px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+}
+
+.empty-state p {
+  margin: 0 0 16px;
+}
+
+.empty-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Share */
+.share-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.share-top-primary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-share-top {
+  height: 44px;
+  padding: 0 24px;
+  font-size: 0.96rem;
+}
+
+.btn-share-img {
+  height: 44px;
+}
+
+.share-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.canvas-frame {
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+#share-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.share-image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.section-heading {
+  margin: 0 0 18px;
+  font-size: 1.12rem;
+  font-weight: 900;
+}
+
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.config-grid .field:nth-child(4),
+.config-grid .field:nth-child(5),
+.config-grid .field:nth-child(6) {
+  grid-column: span 2;
+}
+
+.config-grid .select-input {
+  width: 100%;
+}
+
+.tweet-block {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.tweet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.char-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.char-count.is-over {
+  color: var(--accent);
+}
+
+.tweet-warning {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+.tweet-actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.btn-x-post {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-x-post:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: #ffffff;
+}
+
+/* Footer */
+.site-footer {
+  position: relative;
+  z-index: 5;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  border-top: 1px solid var(--line);
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .share-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .purify-hero {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    text-align: center;
+  }
+
+  .metric-row {
+    justify-content: center;
+  }
+
+  .purify-controls,
+  .purify-sub-controls {
+    justify-content: center;
+  }
+
+  .manual-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .manual-form .btn {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 768px) {
+  .pc-only {
+    display: none;
+  }
+
+  .mobile-only {
+    display: block;
+  }
+
+  body {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+
+  .toast {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    font-size: 0.82rem;
+    padding: 8px 14px;
+  }
+
+  .site-header {
+    background: var(--surface);
+  }
+
+  .header-inner {
+    padding: 10px 16px;
+    gap: 10px;
+  }
+
+  .brand-title {
+    font-size: 1rem;
+  }
+
+  .icon-btn {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 0.78rem;
+  }
+
+  .step-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    background: var(--surface);
+    border-top: 1px solid var(--line-strong);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  .step-btn {
+    flex: 1;
+    height: 44px;
+    justify-content: center;
+    font-size: 0.9rem;
+    padding: 0 8px;
+  }
+
+  .main-shell {
+    padding: 18px 14px 28px;
+  }
+
+  .section-intro {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .page-title {
+    font-size: 1.32rem;
+  }
+
+  .unofficial-note {
+    font-size: 0.76rem;
+  }
+
+  .intro-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+  }
+
+  .surface {
+    padding: 16px;
+  }
+
+  .surface-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+
+  .import-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .tab-btn {
+    flex: 1;
+    text-align: center;
+    padding: 9px 6px;
+    font-size: 0.88rem;
+  }
+
+  .inline-field {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .text-input,
+  .select-input,
+  .text-area {
+    font-size: 16px;
+  }
+
+  .select-input {
+    height: 42px;
+    min-width: 132px;
+  }
+
+  .text-area {
+    min-height: 148px;
+  }
+
+  .btn {
+    height: 44px;
+    font-size: 0.9rem;
+  }
+
+  .action-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .action-group {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    width: 100%;
+  }
+
+  .action-group-import {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .action-group-import .btn-import-submit {
+    grid-column: span 2;
+    height: 48px;
+    font-size: 0.98rem;
+  }
+
+  .summary-bar {
+    padding: 14px 16px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .summary-bar .action-group {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .summary-bar .btn {
+    padding: 0 8px;
+    font-size: 0.82rem;
+  }
+
+  .summary-meta {
+    display: inline-block;
+    margin-left: 8px;
+  }
+
+  .mobile-fab-bell {
+    position: fixed;
+    right: 16px;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    z-index: 48;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 46px;
+    padding: 0 18px;
+    border-radius: var(--radius);
+    border: 1px solid rgba(255, 240, 220, 0.2);
+    background: var(--accent);
+    color: #fff6e8;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
+  }
+
+  .mobile-fab-bell:active {
+    transform: scale(0.97);
+  }
+
+  .purify-hero {
+    padding: 16px 14px;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .bell-svg {
+    width: 92px;
+  }
+
+  .purify-main {
+    gap: 12px;
+  }
+
+  .metric-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .metric-block:nth-child(5) {
+    grid-column: span 2;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .metric-divider {
+    display: none;
+  }
+
+  .metric-value {
+    font-size: 1.85rem;
+  }
+
+  .metric-rank {
+    font-size: 1.08rem;
+    line-height: 1.3;
+  }
+
+  .purify-controls {
+    flex-direction: column;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .btn-bell-primary {
+    width: 100%;
+    height: 48px;
+    font-size: 0.98rem;
+  }
+
+  .purify-sub-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .purify-sub-controls .btn {
+    font-size: 0.84rem;
+    padding: 0 8px;
+  }
+
+  .nirvana-banner {
+    flex-direction: column;
+    text-align: center;
+    padding: 16px;
+    gap: 10px;
+  }
+
+  .nirvana-banner .btn {
+    width: 100%;
+  }
+
+  .list-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .filter-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .pill-btn {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 0.84rem;
+    text-align: center;
+  }
+
+  .ofuda-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ofuda-card {
+    min-height: 158px;
+    padding: 11px 10px 10px;
+  }
+
+  .ofuda-card:active:not(.is-burning) {
+    background: var(--surface-muted);
+  }
+
+  .ofuda-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    font-size: 0.68rem;
+    margin-bottom: 6px;
+  }
+
+  .ofuda-title {
+    font-size: 0.84rem;
+    line-height: 1.4;
+    -webkit-line-clamp: 3;
+  }
+
+  .ofuda-circle {
+    font-size: 0.72rem;
+    margin-bottom: 8px;
+  }
+
+  .ofuda-price {
+    font-size: 0.98rem;
+  }
+
+  .ofuda-action-hint {
+    font-size: 0.72rem;
+  }
+
+  .share-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .share-top-primary {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 8px;
+  }
+
+  .btn-share-top,
+  .btn-share-img {
+    width: 100%;
+    height: 48px;
+    padding: 0 10px;
+    font-size: 0.88rem;
+  }
+
+  .share-layout {
+    gap: 16px;
+  }
+
+  .share-image-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .config-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .config-grid .field:nth-child(4),
+  .config-grid .field:nth-child(5),
+  .config-grid .field:nth-child(6) {
+    grid-column: span 1;
+  }
+
+  .tweet-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .tweet-actions .btn-primary {
+    height: 48px;
+    font-size: 0.98rem;
+  }
+
+  .manual-form {
+    grid-template-columns: 1fr;
+  }
+
+  .manual-form .btn {
+    grid-column: span 1;
+  }
+
+  .site-footer {
+    padding: 16px 14px 20px;
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .ofuda-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+#review{background:var(--surface);color:var(--text);border:1px solid var(--gold);padding:clamp(10px,3vw,28px);width:min(880px,96vw);max-height:94dvh}
+#review::backdrop{background:#000b}
+#review h2{margin:0;font:700 1.35rem serif;color:var(--gold)}
+#explain,.record small{font-size:13px;color:#cebfa8}
+.reviewbar,.record{display:flex;align-items:center;gap:9px;justify-content:space-between;margin:12px 0;flex-wrap:wrap}
+.record{border-top:1px solid var(--line);padding-top:12px;display:grid;grid-template-columns:22px 156px 1fr 112px}
+.record small{grid-column:2/-1}
+.record small:empty{display:none}
+.record input{min-width:0;width:100%;accent-color:var(--accent)}
+.record input[type=checkbox]{height:20px}
+#rows{max-height:46dvh;overflow:auto;margin-bottom:14px}
+#example{margin:4px 0 16px}
+#sum,.guide-steps a{color:#eec989}
+@media(max-width:610px){.record{grid-template-columns:22px 1fr 95px}.record input[type=text]{grid-column:2/-1;grid-row:2}.brand-title{font-size:15px}#rows{max-height:38dvh}}
+</style></head>
+<body>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+  <div id="shockwave" class="shockwave" aria-hidden="true"></div>
+  <div id="bell-stage-overlay" class="bell-stage-overlay" aria-hidden="true">
+    <div class="bell-stage-backdrop"></div>
+    <svg id="overlay-bell-svg" viewBox="0 0 220 260" class="overlay-bell-svg" aria-hidden="true">
+      <rect x="96" y="10" width="28" height="22" rx="10" fill="none" stroke="#c8a45c" stroke-width="5" />
+      <path d="M84 36 Q110 20 136 36 L142 52 L78 52 Z" fill="#3a2f22" stroke="#c8a45c" stroke-width="1.5" />
+      <path d="M74 52 C58 92, 52 150, 38 220 L182 220 C168 150, 162 92, 146 52 Z" fill="#2c2319" stroke="#8b6f3e" stroke-width="1.5" />
+      <g fill="#c8a45c" opacity="0.55">
+        <circle cx="88" cy="78" r="2.8" /><circle cx="110" cy="78" r="2.8" /><circle cx="132" cy="78" r="2.8" />
+        <circle cx="84" cy="96" r="2.8" /><circle cx="110" cy="96" r="2.8" /><circle cx="136" cy="96" r="2.8" />
+        <circle cx="80" cy="114" r="2.8" /><circle cx="110" cy="114" r="2.8" /><circle cx="140" cy="114" r="2.8" />
+      </g>
+      <line x1="56" y1="138" x2="164" y2="138" stroke="#c8a45c" stroke-width="1.8" opacity="0.5" />
+      <line x1="48" y1="196" x2="172" y2="196" stroke="#c8a45c" stroke-width="1.8" opacity="0.5" />
+      <circle cx="110" cy="168" r="14" fill="none" stroke="#c8a45c" stroke-width="2" />
+      <circle cx="110" cy="168" r="5.5" fill="#c4392b" />
+      <ellipse cx="110" cy="220" rx="72" ry="11" fill="#17120e" stroke="#c8a45c" stroke-width="2" />
+    </svg>
+  </div>
+  <div id="flyer-layer" class="flyer-layer" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#import" class="brand" data-goto="import">
+        <span class="brand-title">FANZA煩悩除夜の鐘</span>
+      </a>
+
+      <nav class="step-nav" aria-label="画面切り替え">
+        <button type="button" class="step-btn is-active" data-view="import">取り込み</button>
+        <button type="button" class="step-btn" data-view="purify">
+          <span>浄化</span>
+          <span class="step-count hidden" id="nav-remaining-badge">0</span>
+        </button>
+        <button type="button" class="step-btn" data-view="share">共有</button>
+      </nav>
+
+      <button type="button" id="sound-toggle" class="icon-btn" aria-pressed="true" title="鐘の音を切り替え">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path class="sound-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path class="sound-wave" d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          <path class="sound-mute" d="M16 9l6 6M22 9l-6 6"></path>
+        </svg>
+        <span id="sound-label">音あり</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-shell">
+    <!-- 取り込み -->
+    <section id="view-import" class="view is-active" aria-labelledby="import-heading">
+      <div class="section-intro">
+        <div>
+          <h1 id="import-heading" class="page-title">購入履歴を煩悩として払う</h1>
+          <p class="unofficial-note">※本サイトは非公式の個人ツールであり、FANZA・DMMとは一切関係ありません。</p>
+        </div>
+        <div class="intro-actions">
+          <button type="button" id="btn-go-purify-from-import" class="btn btn-subtle hidden">浄化画面へ</button>
+        </div>
+      </div>
+
+      <div class="surface">
+        <div class="surface-head">
+          <div class="import-tabs" role="tablist" aria-label="取り込み方法">
+            <button type="button" role="tab" aria-selected="true" class="tab-btn is-active" data-tab="paste">貼り付け</button>
+            <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="file">ファイル</button>
+            <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="manual">手動追加</button>
+          </div>
+
+          <div class="inline-field">
+            <label for="year-filter">対象年</label>
+            <select id="year-filter" class="select-input">
+              <option value="2026" selected>2026年</option>
+              <option value="2025">2025年</option>
+              <option value="all">すべて</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="tab-panel is-active" data-panel="paste">
+          <ol class="guide-steps">
+<li><a href="https://support.fanza.jp/payment/article/43781" target="_blank" rel="noreferrer">FANZAの購入履歴の確認方法 ↗</a> を参考に、DMMアカウントの購入履歴を開く</li>
+<li>対象月の「デジタルコンテンツ配信」の ∨ をすべて開き、作品名を表示する</li>
+<li>Ctrl + A → Ctrl + C でページ全体をコピーし、下の欄に Ctrl + V →「読み込む」。別の月は「追記」を選択</li></ol>
+<button class="btn btn-subtle" id="example">架空の3件で試す</button>
+<textarea
+            id="paste-input"
+            class="text-area"
+            rows="9"
+            placeholder="購入履歴の明細を貼り付けてください。手入力例　2026/12/31,大晦日の約束,330"
+            title="CSV・TSV・HTML・JSONの貼り付けにも対応しています"
+          ></textarea>
+          <div class="action-bar">
+            <label class="checkbox-label" title="月別に複数回貼り付けて1年分をまとめるときに有効にします">
+              <input type="checkbox" id="append-mode" />
+              <span>現在のリストに追記</span>
+            </label>
+            <div class="action-group action-group-import">
+              <button type="button" id="btn-paste-clipboard" class="btn btn-subtle">貼り付け</button>
+              <button type="button" id="btn-clear-paste" class="btn btn-subtle">クリア</button>
+              <button type="button" id="btn-parse-paste" class="btn btn-primary btn-import-submit">読み込む</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="file">
+          <label class="file-dropzone" id="file-dropzone" for="file-input">
+            <input type="file" id="file-input" accept=".json,.html,.htm,.csv,.tsv,.txt" hidden />
+            <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M12 16V4m0 0l-4 4m4-4l4 4"></path>
+              <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+            </svg>
+            <span class="dropzone-title">JSON・HTML・CSV・TSV・TXTファイルを選択</span>
+          </label>
+        </div>
+
+        <div class="tab-panel" data-panel="manual">
+          <form id="manual-form" class="manual-form">
+            <div class="field">
+              <label for="manual-title">作品名</label>
+              <input type="text" id="manual-title" class="text-input" required maxlength="160" />
+            </div>
+            <div class="field">
+              <label for="manual-price">金額（円）</label>
+              <input type="number" id="manual-price" class="text-input" min="0" max="10000000" step="1" required />
+            </div>
+            <div class="field">
+              <label for="manual-date">購入日</label>
+              <input type="date" id="manual-date" class="text-input" />
+            </div>
+            <button type="submit" class="btn btn-primary">追加</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="import-summary-card" class="summary-bar hidden">
+        <p class="summary-text">
+          取り込み済み: <strong id="import-total-count">0件</strong>（<strong id="import-total-amount">0円</strong>）
+          <span class="summary-meta" id="import-pending-text">未浄化 0件</span>
+        </p>
+        <div class="action-group">
+          <button type="button" id="btn-export-json" class="btn btn-subtle">JSON保存</button>
+          <button type="button" id="btn-clear-all-data" class="btn btn-danger-ghost">全件削除</button>
+          <button type="button" class="btn btn-subtle" data-goto="purify">浄化へ進む</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 浄化 -->
+    <section id="view-purify" class="view" aria-labelledby="purify-heading">
+      <div class="purify-hero">
+        <button type="button" id="btn-strike-bell" class="bell-button" title="クリックすると先頭の未浄化作品を1件払います">
+          <svg viewBox="0 0 220 260" class="bell-svg" aria-hidden="true">
+            <rect x="96" y="10" width="28" height="22" rx="10" fill="none" stroke="#c8a45c" stroke-width="5" />
+            <path d="M84 36 Q110 20 136 36 L142 52 L78 52 Z" fill="#3a2f22" stroke="#c8a45c" stroke-width="1.5" />
+            <path d="M74 52 C58 92, 52 150, 38 220 L182 220 C168 150, 162 92, 146 52 Z" fill="#2c2319" stroke="#8b6f3e" stroke-width="1.5" />
+            <g fill="#c8a45c" opacity="0.55">
+              <circle cx="88" cy="78" r="2.8" /><circle cx="110" cy="78" r="2.8" /><circle cx="132" cy="78" r="2.8" />
+              <circle cx="84" cy="96" r="2.8" /><circle cx="110" cy="96" r="2.8" /><circle cx="136" cy="96" r="2.8" />
+              <circle cx="80" cy="114" r="2.8" /><circle cx="110" cy="114" r="2.8" /><circle cx="140" cy="114" r="2.8" />
+            </g>
+            <line x1="56" y1="138" x2="164" y2="138" stroke="#c8a45c" stroke-width="1.8" opacity="0.5" />
+            <line x1="48" y1="196" x2="172" y2="196" stroke="#c8a45c" stroke-width="1.8" opacity="0.5" />
+            <circle cx="110" cy="168" r="14" fill="none" stroke="#c8a45c" stroke-width="2" />
+            <circle cx="110" cy="168" r="5.5" fill="#c4392b" />
+            <ellipse cx="110" cy="220" rx="72" ry="11" fill="#17120e" stroke="#c8a45c" stroke-width="2" />
+          </svg>
+        </button>
+
+        <div class="purify-main">
+          <h1 id="purify-heading" class="visually-hidden">煩悩浄化</h1>
+          <div class="metric-row">
+            <div class="metric-block">
+              <span class="metric-label">残り</span>
+              <div class="metric-value is-vermilion"><span id="stat-remaining-count">0</span><span class="metric-unit">件</span></div>
+              <span class="metric-sub" id="stat-remaining-amount">0円</span>
+            </div>
+            <div class="metric-divider" aria-hidden="true"></div>
+            <div class="metric-block">
+              <span class="metric-label">浄化済み</span>
+              <div class="metric-value is-gold"><span id="stat-purified-count">0</span><span class="metric-unit">件</span></div>
+              <span class="metric-sub" id="stat-purified-amount">0円</span>
+            </div>
+            <div class="metric-divider" aria-hidden="true"></div>
+            <div class="metric-block">
+              <span class="metric-label">称号</span>
+              <div class="metric-rank" id="current-rank-name">未奉納</div>
+              <span class="metric-sub" id="progress-percent">0%</span>
+            </div>
+          </div>
+
+          <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+
+          <div class="purify-controls">
+            <button type="button" id="btn-bell-primary" class="btn btn-primary btn-bell-primary">鐘を撞いて1件払う</button>
+            <div class="purify-sub-controls">
+              <button type="button" id="btn-purify-all" class="btn btn-subtle">残りを一括浄化</button>
+              <button type="button" id="btn-undo" class="btn btn-subtle" disabled>1件戻す</button>
+              <button type="button" id="btn-reset-purify" class="btn btn-subtle">すべて戻す</button>
+              <button type="button" class="btn btn-subtle" data-goto="share">共有画面へ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="nirvana-banner" class="nirvana-banner hidden">
+        <span class="nirvana-seal" aria-hidden="true">満</span>
+        <p id="nirvana-summary">すべての煩悩を払い終えました。</p>
+        <button type="button" class="btn btn-subtle" data-goto="share">結果証を共有</button>
+      </div>
+
+      <div class="list-toolbar">
+        <div class="filter-tabs" role="tablist" aria-label="表示切り替え">
+          <button type="button" class="pill-btn is-active" data-filter="pending">未浄化 <span id="pill-pending-count">0</span></button>
+          <button type="button" class="pill-btn" data-filter="purified">浄化済み <span id="pill-purified-count">0</span></button>
+          <button type="button" class="pill-btn" data-filter="all">すべて <span id="pill-all-count">0</span></button>
+        </div>
+
+        <div class="inline-field">
+          <label for="sort-select">並び順</label>
+          <select id="sort-select" class="select-input">
+            <option value="price-desc">金額が高い順</option>
+            <option value="price-asc">金額が安い順</option>
+            <option value="date-desc">新しい順</option>
+            <option value="date-asc">古い順</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="ofuda-grid" class="ofuda-grid" aria-live="polite"></div>
+
+      <div id="empty-state" class="empty-state hidden">
+        <p id="empty-state-message">購入履歴を取り込むと、お札として並んで1件ずつ払えます。</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-subtle" data-goto="import">購入履歴を取り込む</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 共有 -->
+    <section id="view-share" class="view" aria-labelledby="share-heading">
+      <div class="share-top-bar">
+        <div class="share-top-primary">
+          <a id="btn-share-x" class="btn btn-primary btn-share-top" href="https://x.com/intent/tweet" target="_blank" rel="noopener noreferrer">
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+            </svg>
+            <span id="btn-share-x-label">Xで共有</span>
+          </a>
+          <button type="button" id="btn-share-with-image" class="btn btn-subtle btn-share-img" title="対応端末では画像と本文をまとめてXアプリへ渡せます">画像付きでXに共有</button>
+        </div>
+      </div>
+
+      <div class="share-layout">
+        <div class="share-preview-col">
+          <div class="canvas-frame">
+            <canvas id="share-canvas" width="1200" height="630"></canvas>
+          </div>
+        </div>
+
+        <div class="surface share-config-col">
+          <h1 id="share-heading" class="section-heading">共有設定</h1>
+
+          <div class="config-grid">
+            <div class="field">
+              <label for="share-scope">集計対象</label>
+              <select id="share-scope" class="select-input">
+                <option value="purified">浄化済みのみ</option>
+                <option value="all">取り込んだ全件</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="share-amount-mode">金額の表示</label>
+              <select id="share-amount-mode" class="select-input">
+                <option value="exact">正確な金額</option>
+                <option value="rounded">概算（約○万円）</option>
+                <option value="hidden">非表示</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="share-title-mode">作品名の表示</label>
+              <select id="share-title-mode" class="select-input">
+                <option value="none">非表示</option>
+                <option value="top3">高額上位3件</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="share-custom-note">ひとこと</label>
+              <input type="text" id="share-custom-note" class="text-input" maxlength="40" placeholder="任意（最大40文字）" />
+            </div>
+            <div class="field">
+              <label for="share-site-url">サイトURL</label>
+              <input type="url" id="share-site-url" class="text-input" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label for="share-quote-url">元ポストURL（引用 / RT用）</label>
+              <input type="url" id="share-quote-url" class="text-input" placeholder="https://x.com/..." />
+            </div>
+          </div>
+
+          <div class="tweet-block">
+            <div class="tweet-header">
+              <label for="tweet-text">投稿文</label>
+              <span id="tweet-char-count" class="char-count">0 / 280</span>
+            </div>
+            <textarea id="tweet-text" class="text-area" rows="7"></textarea>
+            <p id="tweet-limit-warning" class="tweet-warning hidden">上限（280）を超えています。短く調整してから投稿してください。</p>
+            <div class="tweet-actions">
+              <button type="button" id="btn-copy-tweet" class="btn btn-subtle">投稿文をコピー</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" id="mobile-fab-bell" class="mobile-fab-bell hidden" aria-label="鐘を撞いて1件払う">
+    <svg viewBox="0 0 24 24" class="icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+    </svg>
+    <span>鐘を撞く</span>
+  </button>
+
+  <footer class="site-footer">
+    <p>FANZA煩悩除夜の鐘は非公式ツールであり、FANZA・DMMとは一切関係ありません。明細の解析はブラウザ内で行い、共有時は選んだ内容が共有先に渡ります。データは、現在のタブ内（sessionStorage）でのみ保持され、実際の購入履歴には影響しません。</p>
+  </footer>
+
+  <dialog id="review" aria-label="明細の確認">
+<h2>お札にする明細を確認</h2>
+<p id="explain"></p><label id="basis" class="checkbox-label"><input id="gross" type="checkbox">割引前の作品価格で集計する</label><div class="reviewbar"><button class="btn btn-subtle" id="toggle-all">全選択／解除</button><strong id="sum"></strong></div>
+<div id="rows"></div>
+<label class="checkbox-label"><input type="checkbox" id="plus">現在のリストに追記（オフで置き換え）</label>
+<div class="reviewbar"><form method="dialog"><button class="btn btn-subtle">戻る</button></form><button class="btn btn-primary" id="accept">浄化画面へ</button></div>
+</dialog>
+<script src="bell.js"></script>
+</body>
+</html>

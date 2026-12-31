@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "FANZA 煩悩除夜の鐘 ｜ 年間取り込み",
+  "version": "3.1.0",
+  "description": "購入履歴の月を順番に切り替えて明細を展開し、除夜の鐘に取り込みます。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_title": "年間取り込みを開く"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  }
+}
